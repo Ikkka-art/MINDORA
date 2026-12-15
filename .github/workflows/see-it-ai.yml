@@ -1,0 +1,26 @@
+name: Build SEE IT AI APK
+on:
+  push:
+    paths:
+      - "see-it-ai/**"
+      - ".github/workflows/see-it-ai.yml"
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build SEE IT AI debug APK
+        working-directory: see-it-ai
+        run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SEE-IT-AI-debug-apk
+          path: see-it-ai/app/build/outputs/apk/debug/app-debug.apk
