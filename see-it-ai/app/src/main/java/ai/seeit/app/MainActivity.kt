@@ -158,9 +158,15 @@ private fun SeeItApp(context: MainActivity) {
 private fun askGemini(bitmap: Bitmap, question: String, key: String): String {
     val scaled = Bitmap.createScaledBitmap(bitmap, minOf(bitmap.width, 1200), (bitmap.height * (minOf(bitmap.width, 1200).toFloat() / bitmap.width)).toInt().coerceAtLeast(1), true)
     val bytes = ByteArrayOutputStream().also { scaled.compress(Bitmap.CompressFormat.JPEG, 82, it) }.toByteArray()
-    val payload = JSONObject().put("contents", org.json.JSONArray().put(JSONObject().put("parts", org.json.JSONArray()
-        .put(JSONObject().put("text", "You are SEE IT AI, a careful universal visual assistant. Identify and explain what is visible. Reply in the same language as the user's question; if unclear, use simple English. Be honest about uncertainty. For food, do not claim exact ingredients or calories from appearance alone. User question: ${question.ifBlank { "What is this? Explain it clearly and usefully." }}")
-        .put(JSONObject().put("inline_data", JSONObject().put("mime_type", "image/jpeg").put("data", Base64.encodeToString(bytes, Base64.NO_WRAP))))))))
+    val prompt = "You are SEE IT AI, a careful universal visual assistant. Identify and explain what is visible. Reply in the same language as the user's question; if unclear, use simple English. Be honest about uncertainty. For food, do not claim exact ingredients or calories from appearance alone. User question: ${question.ifBlank { "What is this? Explain it clearly and usefully." }}"
+    val parts = org.json.JSONArray()
+    parts.put(JSONObject().put("text", prompt))
+    val imageData = JSONObject()
+        .put("mime_type", "image/jpeg")
+        .put("data", Base64.encodeToString(bytes, Base64.NO_WRAP))
+    parts.put(JSONObject().put("inline_data", imageData))
+    val content = JSONObject().put("parts", parts)
+    val payload = JSONObject().put("contents", org.json.JSONArray().put(content))
     val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$key")
     val conn = (url.openConnection() as HttpURLConnection).apply { requestMethod = "POST"; connectTimeout = 30000; readTimeout = 60000; doOutput = true; setRequestProperty("Content-Type", "application/json") }
     conn.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
